@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Sesiune nouă{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h2 class="mb-4"><i class="bi bi-folder-plus"></i> Sesiune nouă</h2>
+
+        <form method="POST" action="/sessions/new">
+            <div class="card">
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Numele sesiunii *</label>
+                        <input type="text" class="form-control" id="name" name="name"
+                               placeholder="ex: Apel Hunedoara - Februarie 2026" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="cod_apel" class="form-label">Cod apel *</label>
+                        <input type="text" class="form-control" id="cod_apel" name="cod_apel"
+                               value="PTJ/669/PTJ_P2/NA/JSO8.1/PTJ_A10" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="titlu_apel" class="form-label">Titlu apel *</label>
+                        <input type="text" class="form-control" id="titlu_apel" name="titlu_apel"
+                               value="Sprijin pentru dezvoltarea microîntreprinderilor, PTJ - Prioritatea 2 - Hunedoara" required>
+                    </div>
+                </div>
+                <div class="card-footer text-end">
+                    <a href="/sessions" class="btn btn-secondary me-2">Anulează</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Creează sesiunea
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

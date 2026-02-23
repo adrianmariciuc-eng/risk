@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Import proiecte - {{ session.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/sessions">Sesiuni</a></li>
+        <li class="breadcrumb-item"><a href="/sessions/{{ session.id }}">{{ session.name }}</a></li>
+        <li class="breadcrumb-item active">Import proiecte contractate</li>
+    </ol>
+</nav>
+
+<h2 class="mb-4"><i class="bi bi-upload"></i> Import proiecte contractate</h2>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-file-earmark-arrow-up"></i> Încarcă fișier</div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="file" class="form-label">Selectați fișierul CSV sau Excel (.xlsx)</label>
+                        <input type="file" class="form-control" id="file" name="file"
+                               accept=".csv,.xlsx,.xls" required>
+                    </div>
+                    <div class="alert alert-info small">
+                        <i class="bi bi-info-circle"></i>
+                        Fișierul trebuie să conțină coloanele:
+                        <strong>Cod SMIS</strong>, <strong>Titlu</strong>, <strong>Solicitant</strong>
+                        <br>
+                        <em>Importul va înlocui lista existentă de proiecte contractate.</em>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-upload"></i> Importă
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-file-earmark-text"></i> Format acceptat (CSV)</div>
+            <div class="card-body">
+                <pre class="bg-light p-3 rounded small mb-0">Cod SMIS,Titlu,Solicitant
+123456,Proiect modernizare,Firma ABC SRL
+789012,Dezvoltare servicii,Compania XYZ SRL</pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if contracted %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-list-check"></i> Proiecte contractate importate ({{ contracted|length }})</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover table-striped mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Cod SMIS</th>
+                    <th>Titlu cerere</th>
+                    <th>Solicitant</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in contracted %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ p.cod_smis }}</strong></td>
+                    <td>{{ p.titlu }}</td>
+                    <td>{{ p.solicitant }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

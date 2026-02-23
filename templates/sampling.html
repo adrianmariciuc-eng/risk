@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Eșantionare 15% - {{ session.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/sessions">Sesiuni</a></li>
+        <li class="breadcrumb-item"><a href="/sessions/{{ session.id }}">{{ session.name }}</a></li>
+        <li class="breadcrumb-item active">Eșantionare 15%</li>
+    </ol>
+</nav>
+
+<h2 class="mb-4"><i class="bi bi-shuffle"></i> Eșantionare 15% - Vizite la fața locului</h2>
+
+{% if total_projects == 0 %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> Nu există proiecte în această sesiune. Adăugați proiecte înainte de a genera eșantionul.
+</div>
+{% else %}
+
+<!-- Buton generare eșantion -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h5>Generare eșantion</h5>
+                <p class="text-muted mb-0">
+                    Total proiecte: <strong>{{ total_projects }}</strong> |
+                    Prag minim 15%: <strong>{{ min_sample }}</strong> proiecte |
+                    Proiecte risc ≥ 7: <strong>{{ high_risk_count }}</strong>
+                </p>
+            </div>
+            <div class="col-md-4 text-end">
+                <form method="POST" action="/sessions/{{ session.id }}/sampling">
+                    <button type="submit" class="btn btn-warning btn-lg">
+                        <i class="bi bi-shuffle"></i> Generează eșantion nou
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if sampling_run %}
+<!-- Rezultate eșantionare -->
+<div class="card mb-4 border-warning">
+    <div class="card-header bg-warning text-dark">
+        <i class="bi bi-check2-circle"></i> Rezultate eșantionare
+        <small class="float-end">Generat: {{ sampling_run.created_at[:16] }} | Seed: {{ sampling_run.random_seed }}</small>
+    </div>
+    <div class="card-body">
+        <div class="row text-center mb-3">
+            <div class="col-md-3">
+                <h4>{{ sampling_run.total_projects }}</h4>
+                <small class="text-muted">Total proiecte</small>
+            </div>
+            <div class="col-md-3">
+                <h4>{{ sampling_run.high_risk_count }}</h4>
+                <small class="text-muted">Risc ridicat (auto-incluse)</small>
+            </div>
+            <div class="col-md-3">
+                <h4>{{ sampling_run.sample_size }}</h4>
+                <small class="text-muted">Dimensiune eșantion</small>
+            </div>
+            <div class="col-md-3">
+                <h4 class="{% if sampling_run.sample_percentage >= 15 %}text-success{% else %}text-danger{% endif %}">
+                    {{ "%.1f"|format(sampling_run.sample_percentage) }}%
+                </h4>
+                <small class="text-muted">Procent eșantionare</small>
+            </div>
+        </div>
+
+        <!-- Info egalitate -->
+        {% if tie_info %}
+        <div class="alert alert-info mb-3">
+            <i class="bi bi-dice-5"></i>
+            <strong>Situație de egalitate la scor {{ tie_info.scor }}:</strong>
+            {{ tie_info.total_in_group }} proiecte cu același scor, din care
+            {{ tie_info.selected_count }} au fost selectate prin tragere aleatorie.
+            <br>
+            <small class="text-muted">
+                Proiecte în grupul egal: {{ tie_info.all_in_group|join(', ') }}
+                <br>
+                Selectate aleator: <strong>{{ tie_info.selected|join(', ') }}</strong>
+            </small>
+        </div>
+        {% endif %}
+
+        <div class="text-end">
+            <a href="/sessions/{{ session.id }}/export-sample-report" class="btn btn-outline-primary">
+                <i class="bi bi-file-earmark-word"></i> Export raport eșantionare (Word)
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Metodologie -->
+<div class="card mb-4">
+    <div class="card-header bg-light">
+        <i class="bi bi-info-circle"></i> Metodologie selecție
+    </div>
+    <div class="card-body small">
+        <ol class="mb-0">
+            <li><strong>Sortare descrescătoare:</strong> Toate proiectele se grupează pe niveluri de scor (15, 11, 7, 3).</li>
+            <li><strong>Selecție grup cu grup:</strong> Se includ proiectele începând cu scorul cel mai mare, până se atinge pragul de 15%.</li>
+            <li><strong>Egalitate:</strong> Când un grup cu același scor nu încape complet (inclusiv scor ≥ 7), selecția se face aleator doar între proiectele cu scor egal.</li>
+        </ol>
+    </div>
+</div>
+
+<!-- Tabel proiecte în eșantion -->
+<div class="card mb-4">
+    <div class="card-header bg-success text-white">
+        <i class="bi bi-check-circle"></i> Proiecte selectate în eșantion ({{ sample_projects|length }})
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Cod SMIS</th>
+                    <th>Solicitant</th>
+                    <th class="text-center">Scor risc</th>
+                    <th>Motiv selecție</th>
+                    <th>Acțiuni</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in sample_projects %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ p.cod_smis }}</strong></td>
+                    <td>{{ p.solicitant }}</td>
+                    <td class="text-center">
+                        {% set risk_class = 'danger' if p.scor_risc >= 11 else ('warning' if p.scor_risc >= 7 else ('info' if p.scor_risc >= 5 else 'success')) %}
+                        <span class="badge bg-{{ risk_class }}">{{ p.scor_risc }}</span>
+                    </td>
+                    <td>
+                        {% if tie_info and p.cod_smis in tie_info.get('selected', []) %}
+                            <span class="badge bg-info"><i class="bi bi-dice-5"></i> Selecție aleatorie (egalitate)</span>
+                        {% else %}
+                            <span class="badge bg-secondary"><i class="bi bi-sort-numeric-down"></i> Scor superior</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="/sessions/{{ session.id }}/projects/{{ p.id }}/download" class="btn btn-sm btn-outline-success">
+                            <i class="bi bi-file-earmark-word"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Proiecte care NU sunt în eșantion -->
+{% if non_sample_projects %}
+<div class="card mb-4">
+    <div class="card-header bg-light">
+        <i class="bi bi-x-circle"></i> Proiecte neselectate ({{ non_sample_projects|length }})
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 table-striped">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Cod SMIS</th>
+                    <th>Solicitant</th>
+                    <th class="text-center">Scor risc</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in non_sample_projects %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ p.cod_smis }}</td>
+                    <td>{{ p.solicitant }}</td>
+                    <td class="text-center">
+                        {% set risk_class = 'danger' if p.scor_risc >= 11 else ('warning' if p.scor_risc >= 7 else ('info' if p.scor_risc >= 5 else 'success')) %}
+                        <span class="badge bg-{{ risk_class }}">{{ p.scor_risc }}</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="alert alert-secondary">
+    <i class="bi bi-info-circle"></i> Nu a fost generat încă niciun eșantion. Apăsați butonul de mai sus pentru a genera.
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

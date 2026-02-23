@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{% if user %}Editare utilizator{% else %}Utilizator nou{% endif %}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/sessions">Sesiuni</a></li>
+        <li class="breadcrumb-item"><a href="/admin/users">Utilizatori</a></li>
+        <li class="breadcrumb-item active">
+            {% if user %}Editare: {{ user.username }}{% else %}Utilizator nou{% endif %}
+        </li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person-{% if user %}gear{% else %}plus{% endif %}"></i>
+                {% if user %}Editare utilizator{% else %}Utilizator nou{% endif %}
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">
+                            <i class="bi bi-person"></i> Nume utilizator
+                        </label>
+                        <input type="text" class="form-control" id="username" name="username"
+                               value="{{ user.username if user else '' }}" required
+                               placeholder="ex: ion.popescu">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">
+                            <i class="bi bi-lock"></i> Parola
+                        </label>
+                        <input type="password" class="form-control" id="password" name="password"
+                               {% if not user %}required{% endif %}
+                               placeholder="{% if user %}Lăsați gol pentru a păstra parola actuală{% else %}Minim 4 caractere{% endif %}">
+                        {% if user %}
+                        <div class="form-text text-muted">
+                            Lăsați gol pentru a păstra parola actuală.
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="role" class="form-label">
+                            <i class="bi bi-shield"></i> Rol
+                        </label>
+                        <select class="form-select" id="role" name="role">
+                            <option value="user" {% if user and user.role == 'user' %}selected{% endif %}>
+                                Utilizator — acces la proiecte și eșantionare
+                            </option>
+                            <option value="admin" {% if user and user.role == 'admin' %}selected{% endif %}>
+                                Admin — gestionare utilizatori + acces complet
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg"></i>
+                            {% if user %}Salvează modificările{% else %}Creează utilizatorul{% endif %}
+                        </button>
+                        <a href="/admin/users" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-lg"></i> Anulează
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

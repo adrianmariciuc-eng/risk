@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Import din rapoarte Word - {{ session.name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/sessions">Sesiuni</a></li>
+        <li class="breadcrumb-item"><a href="/sessions/{{ session.id }}">{{ session.name }}</a></li>
+        <li class="breadcrumb-item active">Import din rapoarte Word</li>
+    </ol>
+</nav>
+
+<h2 class="mb-4"><i class="bi bi-file-earmark-word"></i> Import proiecte din rapoarte Word</h2>
+
+<div class="row">
+    <div class="col-lg-7">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-file-earmark-arrow-up"></i> Încarcă documente Word (.docx)
+            </div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="files" class="form-label">
+                            Selectați unul sau mai multe fișiere Word generate anterior
+                        </label>
+                        <input type="file" class="form-control" id="files" name="files"
+                               accept=".docx" multiple required>
+                    </div>
+                    <div class="alert alert-info small mb-3">
+                        <i class="bi bi-info-circle"></i>
+                        Se vor extrage automat din fiecare document:
+                        <strong>Cod SMIS</strong>, <strong>Titlu</strong>, <strong>Solicitant</strong>,
+                        <strong>Factorii de risc (1-3)</strong> cu justificări,
+                        <strong>Întocmit de</strong> și <strong>Data întocmirii</strong>.
+                        <br>
+                        <em>Proiectele cu Cod SMIS deja existent în sesiune vor fi ignorate (fără duplicate).</em>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-upload"></i> Importă proiectele
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-question-circle"></i> Când se folosește?</div>
+            <div class="card-body small">
+                <p>Folosiți această funcție pentru a <strong>restaura proiecte</strong> din documentele
+                   Word descărcate anterior (fișierele <code>Calcul_risc_*.docx</code>).</p>
+                <p>Documentele trebuie să fie generate de aplicația aceasta — se va citi
+                   structura tabelelor din template-ul standard.</p>
+                <p class="mb-0"><strong>Câmpuri extrase:</strong></p>
+                <ul class="mb-0">
+                    <li>Cod SMIS, Titlu, Solicitant</li>
+                    <li>Factor 1, 2, 3 (Da/Nu + justificare)</li>
+                    <li>Scor de risc (recalculat automat)</li>
+                    <li>Întocmit de / Data întocmirii</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if projects %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-list-check"></i> Proiecte existente în sesiune ({{ projects|length }})</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover table-striped mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Cod SMIS</th>
+                    <th>Solicitant</th>
+                    <th class="text-center">F1</th>
+                    <th class="text-center">F2</th>
+                    <th class="text-center">F3</th>
+                    <th class="text-center">Scor</th>
+                    <th>Întocmit de</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in projects %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ p.cod_smis }}</strong></td>
+                    <td>{{ p.solicitant }}</td>
+                    <td class="text-center">
+                        {% if p.factor1 %}
+                            <span class="badge bg-danger">Da</span>
+                        {% else %}
+                            <span class="badge bg-success">Nu</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        {% if p.factor2 %}
+                            <span class="badge bg-danger">Da</span>
+                        {% else %}
+                            <span class="badge bg-success">Nu</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        {% if p.factor3 %}
+                            <span class="badge bg-danger">Da</span>
+                        {% else %}
+                            <span class="badge bg-success">Nu</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        {% set risk_class = 'danger' if p.scor_risc >= 11 else ('warning' if p.scor_risc >= 7 else ('info' if p.scor_risc >= 5 else 'success')) %}
+                        <span class="badge bg-{{ risk_class }}">{{ p.scor_risc }}</span>
+                    </td>
+                    <td>{{ p.intocmit_de }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

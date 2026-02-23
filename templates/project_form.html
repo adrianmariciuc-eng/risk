@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% block title %}{% if project %}Editare{% else %}Adăugare{% endif %} proiect{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/sessions">Sesiuni</a></li>
+        <li class="breadcrumb-item"><a href="/sessions/{{ session.id }}">{{ session.name }}</a></li>
+        <li class="breadcrumb-item active">{% if project %}Editare{% else %}Adăugare{% endif %} proiect</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <h2 class="mb-4">
+            <i class="bi bi-{% if project %}pencil-square{% else %}plus-circle{% endif %}"></i>
+            {% if project %}Editare proiect{% else %}Proiect nou{% endif %}
+        </h2>
+
+        <form method="POST">
+            <!-- Selectare proiect din lista importata -->
+            {% if not project and contracted %}
+            <div class="card mb-4 border-primary">
+                <div class="card-header bg-primary text-white">
+                    <i class="bi bi-search"></i> Selectare proiect din lista contractată
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <label for="project_selector" class="form-label">Alegeți proiectul după Cod SMIS</label>
+                        <select class="form-select form-select-lg" id="project_selector">
+                            <option value="">-- Selectați un proiect --</option>
+                            {% for cp in contracted %}
+                            <option value="{{ cp.cod_smis }}"
+                                    data-titlu="{{ cp.titlu }}"
+                                    data-solicitant="{{ cp.solicitant }}">
+                                {{ cp.cod_smis }} — {{ cp.solicitant }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <small class="text-muted">
+                        Selectarea va completa automat câmpurile de mai jos.
+                        <a href="/sessions/{{ session.id }}/import">Gestionați lista importată</a>
+                    </small>
+                </div>
+            </div>
+            {% elif not project and not contracted %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i>
+                Nu ați importat încă o listă de proiecte contractate.
+                <a href="/sessions/{{ session.id }}/import">Importați din CSV/Excel</a>
+                pentru a putea selecta din listă, sau completați manual mai jos.
+            </div>
+            {% endif %}
+
+            <!-- Info proiect -->
+            <div class="card mb-4">
+                <div class="card-header"><i class="bi bi-info-circle"></i> Informații proiect</div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="cod_smis" class="form-label">Cod SMIS *</label>
+                            <input type="text" class="form-control" id="cod_smis" name="cod_smis"
+                                   value="{{ project.cod_smis if project else '' }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="solicitant" class="form-label">Solicitant *</label>
+                            <input type="text" class="form-control" id="solicitant" name="solicitant"
+                                   value="{{ project.solicitant if project else '' }}" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="titlu" class="form-label">Titlul cererii de finanțare *</label>
+                        <input type="text" class="form-control" id="titlu" name="titlu"
+                               value="{{ project.titlu if project else '' }}" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="intocmit_de" class="form-label">Întocmit de</label>
+                            <input type="text" class="form-control" id="intocmit_de" name="intocmit_de"
+                                   value="{{ project.intocmit_de if project else '' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="data_intocmirii" class="form-label">Data întocmirii</label>
+                            <input type="date" class="form-control" id="data_intocmirii" name="data_intocmirii"
+                                   value="{{ project.data_intocmirii if project else today }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Factori de risc -->
+            <div class="card mb-4">
+                <div class="card-header"><i class="bi bi-exclamation-triangle"></i> Factori de risc</div>
+                <div class="card-body">
+                    <!-- Factor 1 -->
+                    <div class="risk-factor mb-4 p-3 border rounded">
+                        <div class="row align-items-center">
+                            <div class="col-md-7">
+                                <label class="form-label fw-bold">
+                                    1. Conform Planului de afaceri, activitatea va fi desfășurată la terți
+                                </label>
+                            </div>
+                            <div class="col-md-2">
+                                <select class="form-select" name="factor1" id="factor1">
+                                    <option value="0" {% if not project or not project.factor1 %}selected{% endif %}>Nu</option>
+                                    <option value="1" {% if project and project.factor1 %}selected{% endif %}>Da</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <span class="risk-score" id="score1">
+                                    {% if project and project.factor1 %}5{% else %}1{% endif %} puncte
+                                </span>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <label class="form-label small text-muted mb-1">Justificare:</label>
+                            <select class="form-select form-select-sm mb-1 justificare-select" data-target="factor1_justificare">
+                                <option value="">-- Selectați o justificare sau scrieți mai jos --</option>
+                                <option value="Activitatea principală se desfășoară la sediul/punctul de lucru al beneficiarului">Activitatea principală se desfășoară la sediul/punctul de lucru al beneficiarului</option>
+                                <option value="Activitatea se desfășoară integral la sediul terților/clienților">Activitatea se desfășoară integral la sediul terților/clienților</option>
+                                <option value="Activitatea se desfășoară parțial la terți, conform planului de afaceri">Activitatea se desfășoară parțial la terți, conform planului de afaceri</option>
+                                <option value="Prestări servicii la domiciliul/sediul clienților">Prestări servicii la domiciliul/sediul clienților</option>
+                                <option value="Activitate de tip construcții/montaj desfășurată pe șantierele clienților">Activitate de tip construcții/montaj desfășurată pe șantierele clienților</option>
+                                <option value="Activitate de tip transport/livrare la adresele clienților">Activitate de tip transport/livrare la adresele clienților</option>
+                            </select>
+                            <input type="text" class="form-control form-control-sm" name="factor1_justificare" id="factor1_justificare"
+                                   placeholder="Sau scrieți manual justificarea..."
+                                   value="{{ project.factor1_justificare if project else '' }}">
+                        </div>
+                    </div>
+
+                    <!-- Factor 2 -->
+                    <div class="risk-factor mb-4 p-3 border rounded">
+                        <div class="row align-items-center">
+                            <div class="col-md-7">
+                                <label class="form-label fw-bold">
+                                    2. Proiect lucrări / achiziție dotări cu punct de lucru înființat în zona de apel în anul 2025
+                                </label>
+                            </div>
+                            <div class="col-md-2">
+                                <select class="form-select" name="factor2" id="factor2">
+                                    <option value="0" {% if not project or not project.factor2 %}selected{% endif %}>Nu</option>
+                                    <option value="1" {% if project and project.factor2 %}selected{% endif %}>Da</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <span class="risk-score" id="score2">
+                                    {% if project and project.factor2 %}5{% else %}1{% endif %} puncte
+                                </span>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <label class="form-label small text-muted mb-1">Justificare:</label>
+                            <select class="form-select form-select-sm mb-1 justificare-select" data-target="factor2_justificare">
+                                <option value="">-- Selectați o justificare sau scrieți mai jos --</option>
+                                <option value="Punct de lucru existent anterior anului 2025 în zona de apel">Punct de lucru existent anterior anului 2025 în zona de apel</option>
+                                <option value="Punct de lucru înființat în anul 2025 în zona de apel">Punct de lucru înființat în anul 2025 în zona de apel</option>
+                                <option value="Punct de lucru înființat în 2025, conform certificatului constatator ONRC">Punct de lucru înființat în 2025, conform certificatului constatator ONRC</option>
+                                <option value="Proiect de lucrări cu locație nouă deschisă în 2025 în zona eligibilă">Proiect de lucrări cu locație nouă deschisă în 2025 în zona eligibilă</option>
+                                <option value="Proiect achiziție dotări, punct de lucru preexistent (înainte de 2025)">Proiect achiziție dotări, punct de lucru preexistent (înainte de 2025)</option>
+                                <option value="Sediul social/punct de lucru înregistrat în zona de apel înainte de 2025">Sediul social/punct de lucru înregistrat în zona de apel înainte de 2025</option>
+                            </select>
+                            <input type="text" class="form-control form-control-sm" name="factor2_justificare" id="factor2_justificare"
+                                   placeholder="Sau scrieți manual justificarea..."
+                                   value="{{ project.factor2_justificare if project else '' }}">
+                        </div>
+                    </div>
+
+                    <!-- Factor 3 -->
+                    <div class="risk-factor mb-4 p-3 border rounded">
+                        <div class="row align-items-center">
+                            <div class="col-md-7">
+                                <label class="form-label fw-bold">
+                                    3. Suspiciuni/inadvertențe în documentația proiectului privind locația implementării
+                                </label>
+                            </div>
+                            <div class="col-md-2">
+                                <select class="form-select" name="factor3" id="factor3">
+                                    <option value="0" {% if not project or not project.factor3 %}selected{% endif %}>Nu</option>
+                                    <option value="1" {% if project and project.factor3 %}selected{% endif %}>Da</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <span class="risk-score" id="score3">
+                                    {% if project and project.factor3 %}5{% else %}1{% endif %} puncte
+                                </span>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <label class="form-label small text-muted mb-1">Justificare:</label>
+                            <select class="form-select form-select-sm mb-1 justificare-select" data-target="factor3_justificare">
+                                <option value="">-- Selectați o justificare sau scrieți mai jos --</option>
+                                <option value="Documentația nu prezintă inadvertențe privind locația implementării">Documentația nu prezintă inadvertențe privind locația implementării</option>
+                                <option value="Adresa din cerere diferă de adresa din documentele justificative">Adresa din cerere diferă de adresa din documentele justificative</option>
+                                <option value="Neconcordanțe între locația declarată și certificatul constatator ONRC">Neconcordanțe între locația declarată și certificatul constatator ONRC</option>
+                                <option value="Locația implementării nu corespunde cu zona eligibilă a apelului">Locația implementării nu corespunde cu zona eligibilă a apelului</option>
+                                <option value="Documente lipsă privind dreptul de folosință a spațiului de implementare">Documente lipsă privind dreptul de folosință a spațiului de implementare</option>
+                                <option value="Imagini satelitare/Google Maps nu confirmă existența locației declarate">Imagini satelitare/Google Maps nu confirmă existența locației declarate</option>
+                                <option value="Spațiul declarat pare insuficient/inadecvat pentru activitățile propuse">Spațiul declarat pare insuficient/inadecvat pentru activitățile propuse</option>
+                            </select>
+                            <input type="text" class="form-control form-control-sm" name="factor3_justificare" id="factor3_justificare"
+                                   placeholder="Sau scrieți manual justificarea..."
+                                   value="{{ project.factor3_justificare if project else '' }}">
+                        </div>
+                    </div>
+
+                    <!-- Scor total -->
+                    <div class="text-center p-3 bg-light rounded">
+                        <h4>Scor total de risc: <span id="totalScore" class="badge bg-primary fs-4">
+                            {{ project.scor_risc if project else 3 }}
+                        </span></h4>
+                        <small class="text-muted">Interval: 3 (scăzut) – 15 (foarte ridicat) | Prag eșantionare: ≥ 7</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-end mb-4">
+                <a href="/sessions/{{ session.id }}" class="btn btn-secondary me-2">Anulează</a>
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="bi bi-check-circle"></i>
+                    {% if project %}Salvează modificările{% else %}Adaugă proiectul{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updateScores() {
+    const f1 = document.getElementById('factor1').value === '1' ? 5 : 1;
+    const f2 = document.getElementById('factor2').value === '1' ? 5 : 1;
+    const f3 = document.getElementById('factor3').value === '1' ? 5 : 1;
+    const total = f1 + f2 + f3;
+
+    document.getElementById('score1').textContent = f1 + ' puncte';
+    document.getElementById('score2').textContent = f2 + ' puncte';
+    document.getElementById('score3').textContent = f3 + ' puncte';
+
+    const badge = document.getElementById('totalScore');
+    badge.textContent = total;
+
+    badge.className = 'badge fs-4 ';
+    if (total >= 11) badge.className += 'bg-danger';
+    else if (total >= 7) badge.className += 'bg-warning';
+    else if (total >= 5) badge.className += 'bg-info';
+    else badge.className += 'bg-success';
+}
+
+document.getElementById('factor1').addEventListener('change', updateScores);
+document.getElementById('factor2').addEventListener('change', updateScores);
+document.getElementById('factor3').addEventListener('change', updateScores);
+
+updateScores();
+
+// Dropdown auto-fill (project selector)
+var selector = document.getElementById('project_selector');
+if (selector) {
+    selector.addEventListener('change', function() {
+        var option = this.options[this.selectedIndex];
+        if (this.value) {
+            document.getElementById('cod_smis').value = this.value;
+            document.getElementById('titlu').value = option.dataset.titlu || '';
+            document.getElementById('solicitant').value = option.dataset.solicitant || '';
+        }
+    });
+}
+
+// Justificare dropdown -> text field auto-fill
+document.querySelectorAll('.justificare-select').forEach(function(sel) {
+    sel.addEventListener('change', function() {
+        var targetId = this.dataset.target;
+        var textField = document.getElementById(targetId);
+        if (this.value && textField) {
+            textField.value = this.value;
+        }
+    });
+});
+</script>
+{% endblock %}

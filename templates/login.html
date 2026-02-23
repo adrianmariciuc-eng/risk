@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Autentificare{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-lg-5 col-md-7">
+        <div class="card shadow">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <i class="bi bi-shield-check display-4 text-primary"></i>
+                    <h3 class="mt-2">Calcul Risc & Eșantionare</h3>
+                    <p class="text-muted">Programul Tranziție Justă 2021-2027</p>
+                </div>
+
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">
+                            <i class="bi bi-person"></i> Nume utilizator
+                        </label>
+                        <input type="text" class="form-control form-control-lg" id="username"
+                               name="username" required autofocus
+                               placeholder="Introduceți numele de utilizator">
+                    </div>
+                    <div class="mb-4">
+                        <label for="password" class="form-label">
+                            <i class="bi bi-lock"></i> Parola
+                        </label>
+                        <input type="password" class="form-control form-control-lg" id="password"
+                               name="password" required
+                               placeholder="Introduceți parola">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        <i class="bi bi-box-arrow-in-right"></i> Autentificare
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
